@@ -1,0 +1,219 @@
+import AVFAudio
+import CartridgeUI
+import PlatformKit
+import UIKit
+
+@MainActor final class BoardController: UIViewController, GameSession {
+  var session: PlatformKit.Session?
+  var board: Board?
+  var openShelf: (() -> Void)?
+  var failure: Error?
+  private let screen = UIImageView()
+  private let shelf = UIButton(type: .system)
+  private let mode = UIButton(type: .system)
+  private let message = UILabel()
+  private var controls: [Int32: UIButton] = [:]
+  private var held: Int32 = 0
+  private var pressed: Int32 = 0
+  private var classic = false
+  private var nextFrame = 0.0
+  private var clock: CADisplayLink?
+  private var memory = Data(count: $ram_size)
+  private let audio = AVAudioEngine()
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = UIColor(red: 0.08, green: 0.14, blue: 0.19, alpha: 1)
+    if let board { view.addSubview(board.view) }
+    screen.contentMode = .scaleAspectFit
+    screen.layer.magnificationFilter = .nearest
+    screen.backgroundColor = .black
+    view.addSubview(screen)
+
+    func add(_ button: UIButton, _ title: String, accent: Bool = false) {
+      button.setTitle(title, for: .normal)
+      button.setTitleColor(.white, for: .normal)
+      button.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+      button.backgroundColor = accent ? UIColor(red: 0.77, green: 0.30, blue: 0.13, alpha: 1)
+                                      : UIColor.white.withAlphaComponent(0.14)
+      button.layer.cornerRadius = 16
+      view.addSubview(button)
+    }
+    add(shelf, "Library")
+    shelf.addAction(UIAction { [weak self] _ in
+      self?.pauseAndSave()
+      self?.openShelf?()
+    }, for: .touchUpInside)
+    add(mode, "Classic")
+    mode.addAction(UIAction { [weak self] _ in
+      guard let self else { return }
+      self.classic.toggle()
+      self.mode.setTitle(self.classic ? "Use 3D" : "Classic", for: .normal)
+    }, for: .touchUpInside)
+
+    let buttons: [(Int32, String)] = [
+      (1, "A"), (2, "B"), (4, "Select"), (8, "Start"), (16, "→"), (32, "←"),
+      (64, "↑"), (128, "↓"), (256, "R"), (512, "L"),
+    ]
+    for (bit, label) in buttons {
+      let button = UIButton(type: .system)
+      add(button, label, accent: bit < 4)
+      button.addAction(UIAction { [weak self] _ in
+        self?.held |= bit
+        self?.pressed |= bit
+      }, for: [.touchDown, .touchDragEnter])
+      button.addAction(UIAction { [weak self] _ in
+        self?.held &= ~bit
+      }, for: [.touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel])
+      controls[bit] = button
+    }
+    message.textAlignment = .center
+    message.numberOfLines = 0
+    message.textColor = .white
+    message.backgroundColor = view.backgroundColor
+    message.isHidden = true
+    view.addSubview(message)
+    if let failure { report(failure); return }
+
+    if let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2) {
+      let source = AVAudioSourceNode(format: format) { _, _, count, list in
+        let channels = UnsafeMutableAudioBufferListPointer(list)
+        guard channels.count == 2, let l = channels[0].mData, let r = channels[1].mData
+        else { return -50 }
+        PlatformKit.Session.drain(l.assumingMemoryBound(to: Float.self),
+                                  r.assumingMemoryBound(to: Float.self), count)
+        return 0
+      }
+      audio.attach(source)
+      audio.connect(source, to: audio.mainMixerNode, format: format)
+    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(pauseAndSave),
+      name: UIApplication.willResignActiveNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(foreground),
+      name: UIApplication.didBecomeActiveNotification, object: nil)
+    resume()
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    let rect = view.safeAreaLayoutGuide.layoutFrame.insetBy(dx: 6, dy: 4)
+    let wide = rect.width > rect.height && rect.width >= 550
+    let top = rect.minY, left = rect.minX, right = rect.maxX
+    let bottom = rect.maxY
+    let size = min(52, rect.width / 7)
+    let y = bottom - size * 1.5
+    let display = wide
+      ? rect.insetBy(dx: 3 * size + 6, dy: 0)
+      : CGRect(x: left, y: top + 52, width: rect.width,
+               height: max(1, rect.height - 104 - 3 * size))
+    board?.resize(to: display)
+    screen.frame = display
+    message.frame = display
+    shelf.frame = CGRect(x: left, y: top, width: 82, height: 44)
+    mode.frame = CGRect(x: right - 82, y: top, width: 82, height: 44)
+
+    func key(_ bit: Int32, _ x: CGFloat, _ y: CGFloat, width: CGFloat? = nil) {
+      let w = width ?? size
+      controls[bit]?.frame = CGRect(x: x - w / 2, y: y - size / 2, width: w, height: size)
+    }
+    key(32, left + size * 0.5, y)
+    key(16, left + size * 2.5, y)
+    key(64, left + size * 1.5, y - size)
+    key(128, left + size * 1.5, y + size)
+    key(1, right - size * 0.6, y - 0.45 * size)
+    key(2, right - size * 1.8, y + 0.28 * size)
+    let row = bottom - 3.55 * size
+    let span = min(72, rect.width / 4 - 4)
+    key(512, left + span / 2, row, width: span)
+    key(256, right - span / 2, row, width: span)
+    key(4, wide ? left + 3 * size - span / 2 : rect.midX - span / 2 - 3, row, width: span)
+    key(8, wide ? right - 3 * size + span / 2 : rect.midX + span / 2 + 3, row, width: span)
+  }
+
+  private func report(_ error: Error) {
+    failure = error
+    message.text = "Unable to continue. \(error.localizedDescription)"
+    message.isHidden = false
+  }
+
+  private func pause() {
+    clock?.invalidate()
+    clock = nil
+    held = 0
+    pressed = 0
+    audio.stop()
+  }
+
+  @objc private func pauseAndSave() {
+    guard clock != nil else { return }
+    pause()
+    do { try session?.save() } catch { report(error) }
+  }
+
+  @objc private func foreground() {
+    if view.window != nil && parent?.presentedViewController == nil { resume() }
+  }
+
+  func resume() {
+    guard clock == nil, failure == nil, session != nil else { return }
+    do {
+      try GameAudioSession.activate()
+      try audio.start()
+    } catch { NSLog("Audio unavailable %@", error.localizedDescription) }
+    nextFrame = 0
+    let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+    link.preferredFramesPerSecond = 60
+    link.add(to: .main, forMode: .common)
+    clock = link
+  }
+
+  func endSession() throws {
+    pause()
+    try session?.close()
+    NotificationCenter.default.removeObserver(self)
+    session = nil
+    openShelf = nil
+  }
+
+  @objc private func tick(_ link: CADisplayLink) {
+    guard let session, let board, link.targetTimestamp >= nextFrame else { return }
+    if link.targetTimestamp - nextFrame > 0.05 { nextFrame = link.targetTimestamp }
+    repeat {
+      session.step(held | pressed)
+      pressed = 0
+      nextFrame += 1 / session.rate
+    } while nextFrame <= link.targetTimestamp
+
+    let pixels = session.display
+    // Missing / ambiguous observations should never freeze a stale 3D frame.
+    var x: Int32 = 0, y: Int32 = 0
+    let valid: Bool
+    if classic {
+      valid = false
+    } else if !memory.isEmpty {
+      valid = memory.withUnsafeMutableBytes { raw in
+        guard gameReadCopy(GameWorkRAM, 0, raw.baseAddress, raw.count) else { return false }
+        return sd${name}Read(raw.bindMemory(to: UInt8.self).baseAddress, raw.count, &x, &y)
+      }
+    } else {
+      valid = pixels.withUnsafeBytes { raw in
+        sd${name}Read(raw.bindMemory(to: UInt8.self).baseAddress, raw.count, &x, &y)
+      }
+    }
+    board.view.isHidden = !valid
+    screen.isHidden = valid
+    if valid {
+      board.update(x, y)
+    } else if let provider = CGDataProvider(data: pixels as CFData),
+      let frame = CGImage(
+        width: session.width, height: session.height, bitsPerComponent: 8,
+        bitsPerPixel: 32, bytesPerRow: 4 * session.width, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    {
+      screen.image = UIImage(cgImage: frame)
+    }
+  }
+}

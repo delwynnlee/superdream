@@ -1,0 +1,60 @@
+import CartridgeUI
+import CryptoKit
+import PlatformKit
+import UIKit
+
+public enum ${name}Package: GamePackage {
+  public static let revision = "$revision"
+  public static let label = "$name"
+
+  private struct Terrain: Decodable {
+    let version: Int
+    let rows: [String]
+  }
+
+  public nonisolated static func validate(_ directory: URL) throws {
+    _ = try terrain(in: directory)
+  }
+
+  private nonisolated static func terrain(in directory: URL) throws -> [String] {
+    let url = directory.appendingPathComponent("scene.json")
+    let info = try url.resourceValues(forKeys: [
+      .fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey
+    ])
+    guard info.isRegularFile == true, info.isSymbolicLink == false,
+      (1...8192).contains(info.fileSize ?? 0)
+    else { throw CocoaError(.fileReadCorruptFile) }
+    let bytes = try Data(contentsOf: url)
+    // A single-member base uses the member digest as its generation ID.
+    let stamp = SHA256.hash(data: bytes).map { String(format: "%02x", $$0) }.joined()
+    let scene = try JSONDecoder().decode(Terrain.self, from: bytes)
+    let columns = scene.rows.first?.utf8.count ?? 0
+    let alphabet = Set(".#~*+".utf8)
+    guard stamp == directory.lastPathComponent, scene.version == 1,
+      (2...32).contains(columns), (2...32).contains(scene.rows.count),
+      scene.rows.allSatisfy({ row in
+        row.utf8.count == columns && row.utf8.allSatisfy { alphabet.contains($$0) }
+      })
+    else { throw CocoaError(.fileReadCorruptFile) }
+    return scene.rows
+  }
+
+  public static func makeController(
+    for game: CartridgeUI.Cartridge, content: URL, openShelf: @escaping () -> Void
+  ) -> UIViewController & GameSession {
+    let controller = BoardController()
+    controller.openShelf = openShelf
+    do {
+      guard game.digest == revision else { throw CocoaError(.fileReadCorruptFile) }
+      let rows = try terrain(in: content)
+      try CartridgeUI.Library.recover(game)
+      let library = PlatformKit.Library(directory: CartridgeUI.Library.directory, adapters: [])
+      guard let item = try library.entries().first(where: { $$0.id == game.digest }) else {
+        throw CocoaError(.fileNoSuchFile)
+      }
+      controller.board = Board(rows)
+      controller.session = try library.open(item, classic: true)
+    } catch { controller.failure = error }
+    return controller
+  }
+}

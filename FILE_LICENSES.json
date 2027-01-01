@@ -27,6 +27,11 @@
       "sha256": "b10a25e2d00ba68f4d528c80c67737e61b7acd6fc4eb5f39ac4d5fdf3117f424",
       "source": "tools/licensing/kit.gitignore"
     },
+    "AGENTS.md": {
+      "license": "MIT",
+      "sha256": "963b13c8038622f1df7be04e7e6cda06eb62c34b22c94dcca165ca5a0a524538",
+      "source": "AGENTS.md"
+    },
     "CONTRIBUTING.md": {
       "license": "MIT",
       "sha256": "86906579a4deeb670d537ff9581c0d899152cf60508e3d1bf33361d0d27cc214",
@@ -69,7 +74,7 @@
     },
     "README.md": {
       "license": "MIT",
-      "sha256": "342d2fe9db485012560c89dbec3e943908c936fc273cc3b69c3ecbd0fac4ad6d",
+      "sha256": "c75834cef499549aac6e1d4907fee40a5902864f202d353506f4a6cb2560c454",
       "source": "README.md"
     },
     "REVISION": {
@@ -5224,7 +5229,7 @@
     },
     "ios/Packages/Grove/fixture.py": {
       "license": "MIT",
-      "sha256": "02f6a486dd819893d3c39bfc04b8659876897eff664e29bb37e61f7c09dc06ac",
+      "sha256": "5d2af20ce12a55d35e06e4b30849359ae4746cf59c97cee4e3a49e185dd87d08",
       "source": "ios/Packages/Grove/fixture.py"
     },
     "ios/Packages/Grove/package.json": {
@@ -5387,6 +5392,11 @@
       "sha256": "fa0ac37c58d987e332d40135e32d786dd288468f7f6eb052286508dd1ab0e4e9",
       "source": "ios/Tests/test_content_store.py"
     },
+    "ios/Tests/test_conversion.py": {
+      "license": "MIT",
+      "sha256": "93e7addea67b9db3ca4e3009242825592110251507eeb40adfc86fccc91ef087",
+      "source": "ios/Tests/test_conversion.py"
+    },
     "ios/Tools/EMERALD-MODELS.md": {
       "license": "PolyForm-Noncommercial-1.0.0",
       "sha256": "0ccf68ec8e9fdb6a9faee9afa23120510b8363dc726d4b04268929c566d31d72",
@@ -5486,6 +5496,116 @@
       "license": "MIT",
       "sha256": "47743229adf0eb8939f0b048d16d406d26aee9a7ffb30cab8c64f849aa6ecf01",
       "source": "tools/licensing/check_source.py"
+    },
+    "tools/conversion/README.md": {
+      "license": "MIT",
+      "sha256": "e05a1fee526d0f4fd39a19e9a397d6215b4bf5636dcd294294199f3f6cfd6022",
+      "source": "tools/conversion/README.md"
+    },
+    "tools/conversion/__init__.py": {
+      "license": "MIT",
+      "sha256": "092b345ab2f32224a15516063b5d2f13e3d56bb69eb9c2402e6da59969a2a2bb",
+      "source": "tools/conversion/__init__.py"
+    },
+    "tools/conversion/__main__.py": {
+      "license": "MIT",
+      "sha256": "c703981ad24c2e2985dd2597ad35ba6e144e7b9916a25ca61c22ddd9cea5fe30",
+      "source": "tools/conversion/__main__.py"
+    },
+    "tools/conversion/adapter.py": {
+      "license": "MIT",
+      "sha256": "0140376a64c30dec3589d0d9d5dfa6fd2b636259dd826e91d27ec65351d2816c",
+      "source": "tools/conversion/adapter.py"
+    },
+    "tools/conversion/capture.py": {
+      "license": "MIT",
+      "sha256": "d5a7c82cb7fad8e6850738144f00d1bd955e35a6e7b299b79ec657c8aa85c1a7",
+      "source": "tools/conversion/capture.py"
+    },
+    "tools/conversion/examples.py": {
+      "license": "MIT",
+      "sha256": "62f735904694261c0b3142da56f9985555b6b16a3d71291a52e84b30b7d2bb1f",
+      "source": "tools/conversion/examples.py"
+    },
+    "tools/conversion/fixtures/Brook.s": {
+      "license": "MIT",
+      "sha256": "e9c8daecdd3675f4941f3aa409d276675dd26eba0d3b03cbbf2a923e95141277",
+      "source": "tools/conversion/fixtures/Brook.s"
+    },
+    "tools/conversion/observe.py": {
+      "license": "MIT",
+      "sha256": "f9b2a074bc1f5c7323ec927c4d4a2e70dbc3b11c510a797569bad5a185b79755",
+      "source": "tools/conversion/observe.py"
+    },
+    "tools/conversion/pipeline.py": {
+      "license": "MIT",
+      "sha256": "faea0b653cf6bb25ce2f78400897563b8422e7e608cfefb16708ee84d2edaba1",
+      "source": "tools/conversion/pipeline.py"
+    },
+    "tools/conversion/probe.c": {
+      "license": "MIT",
+      "sha256": "16829bdc0edcbe97f0800162bac83af6c4e26a97af1409f151fbb00376e873a9",
+      "source": "tools/conversion/probe.c"
+    },
+    "tools/conversion/templates/Board.swift.in": {
+      "license": "MIT",
+      "sha256": "f43fd559605f7374a37eccd0bb06b71dff18ccbc30dc0610f6832bb9402fe8f4",
+      "source": "tools/conversion/templates/Board.swift.in"
+    },
+    "tools/conversion/templates/Bridge.h.in": {
+      "license": "MIT",
+      "sha256": "f951c1b678ac113e63f382058cfdc76105c3c34736c49071e8c7cbc332e34811",
+      "source": "tools/conversion/templates/Bridge.h.in"
+    },
+    "tools/conversion/templates/Controller.swift.in": {
+      "license": "MIT",
+      "sha256": "130cc6f19046506065576f5772c6367fd3d3fc68525eec86abe2c8cf6dfabadb",
+      "source": "tools/conversion/templates/Controller.swift.in"
+    },
+    "tools/conversion/templates/Observation.c.in": {
+      "license": "MIT",
+      "sha256": "bbbdff4b9602a3cb84e4254a979e3ded08163b74d3a1fee0caee9de77ba92df0",
+      "source": "tools/conversion/templates/Observation.c.in"
+    },
+    "tools/conversion/templates/Observation.h.in": {
+      "license": "MIT",
+      "sha256": "f23ab6489e04aa0c7cdcd569511ea42280ee964966cebedc8c1381c32be6d553",
+      "source": "tools/conversion/templates/Observation.h.in"
+    },
+    "tools/conversion/templates/Package.swift.in": {
+      "license": "MIT",
+      "sha256": "e86894d468a7362641f9a09eb35a981195d6d3dc6c8579710ee252ca1554d581",
+      "source": "tools/conversion/templates/Package.swift.in"
+    },
+    "tools/conversion/test_adapter.py": {
+      "license": "MIT",
+      "sha256": "112636e84de4bdf463a6aa06ef1bc1d5f0fa204913b14263fc4a05d4ca8e4414",
+      "source": "tools/conversion/test_adapter.py"
+    },
+    "tools/conversion/test_capture.py": {
+      "license": "MIT",
+      "sha256": "8c4733801cac71b082d4a7765d982e7aa9230eb7b87dc8a50b9ffe1969239f4f",
+      "source": "tools/conversion/test_capture.py"
+    },
+    "tools/conversion/test_homebrew.py": {
+      "license": "MIT",
+      "sha256": "cab00d40603066dece07b20d45424f9f9f4d53d60cbb9b1b2332aa4f14a9b537",
+      "source": "tools/conversion/test_homebrew.py"
+    },
+    "tools/conversion/test_observe.py": {
+      "license": "MIT",
+      "sha256": "bd78fb162bd488eca049aee39b48375a270b6890a237ed53919fab3e74d75def",
+      "source": "tools/conversion/test_observe.py"
+    },
+    "tools/conversion/test_pipeline.py": {
+      "license": "MIT",
+      "sha256": "fb0e46de2b34da0c9430658ad30e4943481ac20b82b53383f1852fc37a9ce04e",
+      "source": "tools/conversion/test_pipeline.py"
+    },
+    "tools/conversion/trials.py": {
+      "license": "MIT",
+      "sha256": "3e58a568b86f90aace1b4ab0c6a5cd716ab067f45349b025a2515e95e888851d",
+      "source": "tools/conversion/trials.py"
     }
   },
   "inventory": {

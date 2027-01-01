@@ -4,6 +4,7 @@ import hashlib
 import json
 from math import isqrt
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -522,11 +523,16 @@ def painting():
     return b''.join(struct.pack('<240H', *map(color, row)) for row in meadow().rows)
 
 
-def cartridge():
+def assemble(source: Path):
+    """Assemble a relocation-free, 2 KiB GBA test program and finish its header."""
     with tempfile.TemporaryDirectory() as tmp:
-        obj = Path(tmp) / 'sunseed.o'
-        subprocess.run(['xcrun', 'clang', '-target', 'armv4t-none-eabi', '-c',
-                        Path(__file__).with_name('Sunseed.s'), '-o', obj], check=True)
+        obj = Path(tmp) / 'test.o'
+        compiler = ['xcrun', 'clang'] if shutil.which('xcrun') else ['clang']
+        args = ['-target', 'armv4t-none-eabi']
+        if not shutil.which(compiler[0]) and shutil.which('zig'):
+            compiler = ['zig', 'cc']
+            args = ['-target', 'arm-freestanding-eabi', '-mcpu=arm7tdmi', '-g0']
+        subprocess.run([*compiler, *args, '-c', source, '-o', obj], check=True)
         elf = obj.read_bytes()
     # A single ARM code section with local branches. No linker or boot image.
     sections, = struct.unpack_from('<I', elf, 32)
@@ -546,6 +552,11 @@ def cartridge():
     if len(text) != 2048 or text[3] != 0xea or text[178] != 150:
         raise ValueError('Unexpected cartridge header')
     text[189] = (-25 - sum(text[160:189])) & 255
+    return text
+
+
+def cartridge():
+    text = assemble(Path(__file__).with_name('Sunseed.s'))
     # Match the three DMA3 transfers after the 2 KiB code section.
     return text + painting() + sprites()
 
