@@ -1,0 +1,128 @@
+import SceneKit
+import UIKit
+
+/// A hand-authored diorama. Geometry is cosmetic. The cartridge owns movement.
+@MainActor final class Board {
+  let view = SCNView(frame: .zero, options: nil)
+  private let camera = SCNCamera()
+  private let avatar = SCNNode()
+  private let width: Float
+  private let depth: Float
+
+  init(_ rows: [String]) {
+    width = Float(rows[0].utf8.count)
+    depth = Float(rows.count)
+    let scene = SCNScene()
+    view.scene = scene
+    view.antialiasingMode = .multisampling2X
+    view.isUserInteractionEnabled = false
+    view.backgroundColor = UIColor(red: 0.08, green: 0.14, blue: 0.19, alpha: 1)
+    let root = scene.rootNode
+    let eye = SCNNode()
+    camera.usesOrthographicProjection = true
+    camera.projectionDirection = .vertical
+    camera.zFar = 160
+    eye.camera = camera
+    eye.position = SCNVector3(0, 58, 34)
+    eye.look(at: SCNVector3(0, 0, 0))
+    root.addChildNode(eye)
+    view.pointOfView = eye
+
+    let sun = SCNNode()
+    sun.light = SCNLight()
+    sun.light?.type = .directional
+    sun.light?.intensity = 1120
+    sun.light?.castsShadow = true
+    sun.light?.orthographicScale = .init(max(width, depth))
+    sun.light?.shadowRadius = 3
+    sun.light?.shadowColor = UIColor.black.withAlphaComponent(0.30)
+    sun.position = SCNVector3(-12, 35, 15)
+    sun.look(at: SCNVector3Zero)
+    root.addChildNode(sun)
+    let sky = SCNNode()
+    sky.light = SCNLight()
+    sky.light?.type = .ambient
+    sky.light?.intensity = 540
+    sky.light?.color = UIColor(red: 0.78, green: 0.88, blue: 1, alpha: 1)
+    root.addChildNode(sky)
+
+    var paints = [Int: SCNMaterial]()
+    func piece(_ parent: SCNNode, _ shape: SCNGeometry, _ color: Int,
+               _ x: Float, _ y: Float, _ z: Float) {
+      if paints[color] == nil {
+        let paint = SCNMaterial()
+        paint.lightingModel = .lambert
+        paint.diffuse.contents = UIColor(
+          red: CGFloat((color >> 16) & 255) / 255, green: CGFloat((color >> 8) & 255) / 255,
+          blue: CGFloat(color & 255) / 255, alpha: 1)
+        paints[color] = paint
+      }
+      shape.materials = [paints[color]!]
+      let node = SCNNode(geometry: shape)
+      node.position = SCNVector3(x, y, z)
+      parent.addChildNode(node)
+    }
+    func box(_ w: CGFloat, _ h: CGFloat, _ d: CGFloat, _ radius: CGFloat = 0.03) -> SCNBox {
+      let shape = SCNBox(width: w, height: h, length: d, chamferRadius: radius)
+      shape.chamferSegmentCount = 1
+      return shape
+    }
+
+    let land = SCNNode()
+    piece(land, box(CGFloat(width) + 0.14, 0.46, CGFloat(depth) + 0.14, 0.09),
+          0x815939, 0, -0.46, 0)
+    for (row, line) in rows.enumerated() {
+      for (col, tile) in line.enumerated() {
+        let x = Float(col) - (width - 1) / 2
+        let z = Float(row) - (depth - 1) / 2
+        let lawn = (col + row).isMultiple(of: 2) ? 0xa9cf7d : 0x9fc671
+        let tint = tile == "~" ? 0x4baebd : tile == "+" ? 0xefcd8c : lawn
+        piece(land, box(1, 0.28, 1), tint, x, tile == "~" ? -0.22 : -0.14, z)
+        switch tile {
+        case "*":
+          piece(land, box(0.17, 0.54, 0.17), 0x945637, x, 0.27, z)
+          for level in 0...1 {
+            let crown = SCNCone(topRadius: 0.06, bottomRadius: level == 0 ? 0.44 : 0.32,
+                                height: 0.69)
+            crown.radialSegmentCount = 8
+            piece(land, crown, level == 0 ? 0x20795e : 0x40a970,
+                  x, 0.61 + Float(level) * 0.33, z)
+          }
+        case "#":
+          piece(land, box(0.96, 0.58, 0.96, 0.08), 0x8797a0, x, 0.29, z)
+          piece(land, box(0.93, 0.10, 0.93), 0xcbd3bf, x, 0.60, z)
+        case "~":
+          piece(land, box(0.36, 0.02, 0.04, 0), 0xa4e7db, x + 0.13, -0.07, z)
+        default: break
+        }
+      }
+    }
+    root.addChildNode(land.flattenedClone())
+
+    // A little tangerine survey rover, with a cream visor and a brass antenna.
+    piece(avatar, box(0.57, 0.48, 0.50, 0.10), 0xf97b39, 0, 0.39, 0)
+    piece(avatar, box(0.44, 0.22, 0.16, 0.06), 0xffefb5, 0, 0.49, 0.21)
+    for dx: Float in [-0.12, 0.12] {
+      piece(avatar, box(0.07, 0.11, 0.06), 0x182333, dx, 0.50, 0.29)
+      piece(avatar, box(0.16, 0.16, 0.39), 0x29394a, dx, 0.11, 0)
+    }
+    piece(avatar, box(0.04, 0.20, 0.04, 0), 0x59493b, 0.10, 0.68, -0.08)
+    piece(avatar, SCNSphere(radius: 0.085), 0xffd562, 0.10, 0.79, -0.08)
+    root.addChildNode(avatar)
+  }
+
+  func resize(to frame: CGRect) {
+    view.frame = frame
+    let aspect = Float(max(1, frame.width) / max(1, frame.height))
+    camera.orthographicScale = Double(max(depth * 0.87 + 2.0, (width + 0.85) / aspect))
+  }
+
+  func update(_ x: Int32, _ y: Int32) {
+    let u = Float(x - $left) / Float($right - $left)
+    let v = Float(y - $top) / Float($bottom - $top)
+    let p = SCNVector3((u - 0.5) * (width - 1), 0, (v - 0.5) * (depth - 1))
+    let dx = p.x - avatar.position.x, dz = p.z - avatar.position.z
+    if dx != 0 || dz != 0 { avatar.eulerAngles.y = atan2(dx, dz) }
+    avatar.position = p
+  }
+}

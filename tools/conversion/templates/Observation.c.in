@@ -1,0 +1,41 @@
+#include "Observation.h"
+
+#if $is_ram
+static int32_t coordinate(const uint8_t *p) {
+#if $width == 2
+    return p[0] | ((int32_t)p[1] << 8);
+#else
+    return p[0];
+#endif
+}
+#endif
+
+bool sd${name}Read(const uint8_t *frame, size_t length, int32_t *x, int32_t *y) {
+    if (!frame || !x || !y) return false;
+#if $is_ram
+    if (length != 262144) return false;
+#if $guarded
+    if (frame[$guard_offset] != $guard_value) return false;
+#endif
+    int32_t u = coordinate(frame + $x), v = coordinate(frame + $y);
+    if (u < $left || u > $right || v < $top || v > $bottom) return false;
+#else
+    if (length != 240 * 160 * 4) return false;
+    int32_t matches = 0, sumX = 0, sumY = 0;
+    for (int row = $top; row <= $bottom; ++row) {
+        for (int col = $left; col <= $right; ++col) {
+            size_t offset = (row * 240 + col) * 4;
+            if (frame[offset] == $red && frame[offset + 1] == $green) {
+                if (++matches > $count) return false;
+                sumX += col;
+                sumY += row;
+            }
+        }
+    }
+    if (matches != $count) return false;
+    int32_t u = sumX / matches, v = sumY / matches;
+#endif
+    *x = u;
+    *y = v;
+    return true;
+}

@@ -1,0 +1,7 @@
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// The replay probe and the live game consume exactly the same bytes.
+bool sd${name}Read(const uint8_t *frame, size_t length, int32_t *x, int32_t *y);

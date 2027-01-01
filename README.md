@@ -50,6 +50,17 @@ Classic plays Game Boy, Game Boy Color and Game Boy Advance games. You can [add 
 
 The app currently runs on iOS. I’m planning other platforms, and I’ve heard the requests for Android. [Tell me which platform you’d like next](https://github.com/achimala/superdream/issues/new/choose).
 
+### Prototype a 3D view with Codex
+
+The [conversion harness](tools/conversion/README.md) records two scripted GBA trials, looks for a player position, tests a generated native reader and exports an isolated iOS project with a data-only graphics pack. It currently handles one player on a static top-down board. Try the original Brook example from a prepared checkout.
+
+```sh
+sh ios/Tools/mgba.sh
+python3 -B -m tools.conversion run Brook3D --brook
+```
+
+See the [persistent Codex instructions](AGENTS.md) for checkpoints, recovery and testing. Local cartridges and recordings stay under your control.
+
 ## Found a bug?
 
 Emerald is still early. Expect bugs and unfinished areas. Please [file an issue](https://github.com/achimala/superdream/issues/new/choose) with what you did, what went wrong, your iPhone model, iOS version and whether you used Classic, public graphics or personal models. Leave ROMs, saves and personal packs out of reports.
